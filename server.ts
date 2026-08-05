@@ -246,38 +246,45 @@ Return JSON matching this exact structure:
   // 5. Veo Video Generation Endpoints (3-step POST pattern)
   app.post('/api/generate-video', async (req, res) => {
     try {
-      const { prompt: videoPrompt, imageBase64, aspectRatio = '16:9', resolution = '720p' } = req.body;
-      if (!videoPrompt && !imageBase64) {
-        res.status(400).json({ error: 'Either prompt or image is required for video generation' });
-        return;
-      }
+      try {
+  const {
+    prompt: videoPrompt,
+    aspectRatio = "16:9",
+    resolution = "720p"
+  } = req.body;
 
-      const ai = getAiClient();
-      const configObj: any = {
-        numberOfVideos: 1,
-        resolution: resolution === '1080p' ? '1080p' : '720p',
-        aspectRatio: aspectRatio === '9:16' ? '9:16' : '16:9',
-      };
+  if (!videoPrompt) {
+    return res.status(400).json({
+      error: "Video prompt is required"
+    });
+  }
 
-      const payload: any = {
-        model: 'veo-3.1-lite-generate-preview',
-        config: configObj,
-      };
+  res.json({
+    success: true,
+    message: "Free mode enabled",
+    storyboard: {
+      title: "AI Storyboard",
+      prompt: videoPrompt,
+      aspectRatio,
+      resolution,
+      scenes: [
+        {
+          scene: 1,
+          duration: "5 seconds",
+          narration: "Opening cinematic scene",
+          camera: "Slow cinematic pan",
+          visualPrompt: videoPrompt
+        }
+      ]
+    }
+  });
 
-      if (videoPrompt) {
-        payload.prompt = videoPrompt;
-      }
-
-      if (imageBase64) {
-        const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, '');
-        payload.image = {
-          imageBytes: cleanBase64,
-          mimeType: 'image/png',
-        };
-      }
-
-      const operation = await ai.models.generateVideos(payload);
-      res.json({ operationName: operation.name });
+} catch (err: any) {
+  console.error(err);
+  res.status(500).json({
+    error: err.message
+  });
+}
     } catch (err: any) {
       console.error('Generate Video Start Error:', err);
       res.status(500).json({ error: err.message || 'Failed to start video generation' });
